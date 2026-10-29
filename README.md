@@ -74,6 +74,9 @@ cd msis/msis-3.x
 go build -o msis.exe ./cmd/msis
 ```
 
+A plain `go build` reports its version as `dev`. `just build` stamps the release version into
+the binary, including the Windows version resource that Explorer shows under Properties → Details.
+
 Verify your setup:
 ```bash
 msis /STATUS

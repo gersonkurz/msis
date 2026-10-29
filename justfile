@@ -55,8 +55,15 @@ _stage-hooks:
 build-hooks:
     @echo "build-hooks targets Windows (MSVC); run from a VS 2026 Developer shell on Windows."
 
+# Windows version resource (Explorer's Details tab, File version column): go build links the
+# cmd/msis/rsrc_windows_<arch>.syso matching GOARCH. go-winres is pinned with its checksums in the
+# nested tools/winres module, which keeps its dependencies out of the root module's graph.
+# No manifest: this adds version information only and changes nothing about how Windows runs msis.
+_winres:
+    go -C tools/winres tool go-winres simply --arch amd64,386,arm64 --out ../../cmd/msis/rsrc --manifest none --file-version {{version}}.0 --product-version {{version}}.0 --product-name msis --file-description "MSI-Simplified installer generator" --original-filename msis.exe --copyright "Copyright (c) 2013-2026, Gerson Kurz, NG Branch Technology GmbH"
+
 # Build for current platform
-build:
+build: _winres
     go build -ldflags "-s -w -X main.Version={{version}} -X main.BuildTime={{build_time}}" -o {{binary}}{{ext}} {{cmd_path}}
     @just _install-if-exists
 
@@ -72,29 +79,29 @@ _install-if-exists:
 
 # Build for Windows x64 (amd64)
 [unix]
-build-windows-x64:
+build-windows-x64: _winres
     GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -X main.Version={{version}} -X main.BuildTime={{build_time}}" -o {{bootstrap_dir}}/{{binary}}-x64.exe {{cmd_path}}
 
 [windows]
-build-windows-x64:
+build-windows-x64: _winres
     $env:GOARCH='amd64'; go build -ldflags "-s -w -X main.Version={{version}} -X main.BuildTime={{build_time}}" -o {{bootstrap_dir}}\{{binary}}-x64.exe {{cmd_path}}
 
 # Build for Windows x86 (32-bit)
 [unix]
-build-windows-x86:
+build-windows-x86: _winres
     GOOS=windows GOARCH=386 go build -ldflags "-s -w -X main.Version={{version}} -X main.BuildTime={{build_time}}" -o {{bootstrap_dir}}/{{binary}}-x86.exe {{cmd_path}}
 
 [windows]
-build-windows-x86:
+build-windows-x86: _winres
     $env:GOARCH='386'; go build -ldflags "-s -w -X main.Version={{version}} -X main.BuildTime={{build_time}}" -o {{bootstrap_dir}}\{{binary}}-x86.exe {{cmd_path}}
 
 # Build for Windows ARM64
 [unix]
-build-windows-arm64:
+build-windows-arm64: _winres
     GOOS=windows GOARCH=arm64 go build -ldflags "-s -w -X main.Version={{version}} -X main.BuildTime={{build_time}}" -o {{bootstrap_dir}}/{{binary}}-arm64.exe {{cmd_path}}
 
 [windows]
-build-windows-arm64:
+build-windows-arm64: _winres
     $env:GOARCH='arm64'; go build -ldflags "-s -w -X main.Version={{version}} -X main.BuildTime={{build_time}}" -o {{bootstrap_dir}}\{{binary}}-arm64.exe {{cmd_path}}
 
 # Build all Windows targets (x64 + x86 + arm64)
